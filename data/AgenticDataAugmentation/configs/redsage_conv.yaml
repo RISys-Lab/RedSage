@@ -1,0 +1,50 @@
+# RedSage-Conv Agentic Data Augmentation Configuration
+# Precedence: CLI flags > Environment variables > YAML config > Code defaults
+# Supply credentials via environment variables (OPENAI_API_KEY, HF_TOKEN) rather than committing secrets here.
+
+# Input dataset (Hugging Face Hub repo ID or local .jsonl/.json/.parquet path)
+dataset: RISys-Lab/RedSage-Seed
+dataset_config: default
+split: train
+
+# Optional column overrides (omit or set null for automatic defaults)
+# text_column: null       # Auto-prefers non-empty refined_content, falling back to content
+# id_column: id
+# title_column: title
+# type_column: type
+# source_column: source
+offset: 0
+# limit: null
+
+# OpenAI-compatible teacher LLM endpoint (local vLLM or hosted API)
+base_url: http://localhost:8000/v1
+model: meta-llama/Llama-3.3-70B-Instruct
+temperature: 0.5
+planner_max_tokens: 4096
+augmenter_max_tokens: 8192
+max_model_len: 65536
+timeout: 240.0
+skip_preflight: false
+# extra_body:
+#   chat_template_kwargs:
+#     enable_thinking: false
+
+# Tokenization and Markdown chunking (Paper Appendix B)
+max_chunk_tokens: 32768
+min_chunk_tokens: 200
+# tokenizer: null         # Defaults to offline tiktoken gpt2; optionally pass HF model ID
+# max_plans_per_chunk: null
+
+# Concurrency and retries
+max_concurrency: 16
+max_retries: 3
+transport_retries: 3
+consecutive_error_limit: 20
+
+# Output and export
+output_dir: outputs/redsage_conv
+export_format: parquet
+push_to_hub: false
+# hub_repo: your-org/redsage-conv-repro
+# hub_config_name: default
+# hub_private: false

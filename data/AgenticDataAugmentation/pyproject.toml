@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "redsage-agentic-augmentation"
+version = "0.1.0"
+description = "Two-stage Planner -> Augmenter pipeline for generating RedSage-Conv multi-turn cybersecurity dialogues."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "openai>=1.50",
+    "pydantic>=2.7",
+    "json-repair>=0.30",
+    "tiktoken>=0.7",
+    "datasets>=2.20",
+    "pyarrow>=15.0",
+    "pyyaml>=6.0",
+    "tqdm>=4.66",
+    "huggingface-hub>=0.24",
+]
+
+[project.optional-dependencies]
+hf-tokenizer = ["transformers>=4.40"]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+redsage-augment = "agentic_augmentation.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
