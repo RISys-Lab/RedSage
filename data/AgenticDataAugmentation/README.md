@@ -76,7 +76,7 @@ vllm serve meta-llama/Llama-3.3-70B-Instruct \
   --enable-prefix-caching
 ```
 
-`redsage-augment` dispatches Stage 2 Augmenter plans in chunk order so sibling plans from the same chunk benefit from vLLM `--enable-prefix-caching`. If you serve a Qwen3 thinking model as teacher, disable thinking tokens via `--extra-body '{"chat_template_kwargs": {"enable_thinking": false}}'` so reasoning tokens do not exhaust `--augmenter-max-tokens`.
+`redsage-augment` dispatches Stage 2 Augmenter plans in chunk order so sibling plans from the same chunk benefit from vLLM `--enable-prefix-caching`. Defaults reserve generous completion budgets (`--planner-max-tokens 8192`, `--augmenter-max-tokens 16384`) to accommodate reasoning models; if you prefer non-thinking mode for faster throughput, disable thinking tokens via `--extra-body '{"chat_template_kwargs": {"enable_thinking": false}}'` on vLLM or `--extra-body '{"reasoning": {"enabled": false}}'` on OpenRouter.
 
 ### Hosted OpenAI-Compatible APIs
 

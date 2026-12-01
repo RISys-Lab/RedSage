@@ -20,8 +20,8 @@ offset: 0
 base_url: http://localhost:8000/v1
 model: meta-llama/Llama-3.3-70B-Instruct
 temperature: 0.5
-planner_max_tokens: 4096
-augmenter_max_tokens: 8192
+planner_max_tokens: 8192
+augmenter_max_tokens: 16384
 max_model_len: 65536
 timeout: 240.0
 skip_preflight: false

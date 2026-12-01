@@ -41,8 +41,8 @@ class AugmentationConfig(BaseModel):
     model: str | None = None
     api_key: str | None = Field(default=None, repr=False)
     temperature: float = Field(default=0.5, ge=0.0, le=2.0)
-    planner_max_tokens: int = Field(default=4096, gt=0)
-    augmenter_max_tokens: int = Field(default=8192, gt=0)
+    planner_max_tokens: int = Field(default=8192, gt=0)
+    augmenter_max_tokens: int = Field(default=16384, gt=0)
     max_model_len: int = Field(default=65536, gt=0)
     timeout: float = Field(default=240.0, gt=0.0)
     extra_body: dict[str, Any] | None = None

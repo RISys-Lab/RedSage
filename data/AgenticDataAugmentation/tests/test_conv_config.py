@@ -54,6 +54,8 @@ def test_precedence_cli_over_env_over_yaml_over_defaults(tmp_path: Path) -> None
     assert cfg.temperature == 0.7
     assert cfg.output_dir == tmp_path / "cli-out"
     assert cfg.max_concurrency == 16  # Code default
+    assert cfg.planner_max_tokens == 8192
+    assert cfg.augmenter_max_tokens == 16384
 
 
 def test_extra_forbid_rejects_unknown_keys(tmp_path: Path) -> None:
