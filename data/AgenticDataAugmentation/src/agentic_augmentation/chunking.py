@@ -207,6 +207,98 @@ def _binary_slice_text(
     return pieces
 
 
+def _split_oversized_fenced_block(
+    text: str,
+    max_tokens: int,
+    count_tokens: Callable[[str], int],
+) -> list[str] | None:
+    """Split a single oversized fenced code block into balanced fenced slices."""
+    lines = text.splitlines(keepends=True)
+    if not lines:
+        return None
+
+    first_idx = 0
+    while first_idx < len(lines) and not lines[first_idx].strip():
+        first_idx += 1
+    last_idx = len(lines) - 1
+    while last_idx > first_idx and not lines[last_idx].strip():
+        last_idx -= 1
+
+    if first_idx >= len(lines):
+        return None
+
+    open_match = _FENCE_OPEN_RE.match(lines[first_idx].rstrip("\r\n"))
+    if open_match is None:
+        return None
+
+    open_marker = open_match.group(1)
+    open_char = open_marker[0]
+    open_len = len(open_marker)
+    open_header = lines[first_idx]
+    if not open_header.endswith("\n"):
+        open_header += "\n"
+
+    close_match = _FENCE_OPEN_RE.match(lines[last_idx].rstrip("\r\n")) if last_idx > first_idx else None
+    has_explicit_close = (
+        close_match is not None
+        and close_match.group(1)[0] == open_char
+        and len(close_match.group(1)) >= open_len
+        and not lines[last_idx].rstrip("\r\n")[close_match.end() :].strip()
+    )
+    if has_explicit_close:
+        close_footer = lines[last_idx]
+        body_lines = lines[first_idx + 1 : last_idx]
+    else:
+        close_footer = f"{open_char * open_len}\n"
+        body_lines = lines[first_idx + 1 :]
+
+    # Ensure there is no intermediate closing fence inside body_lines (multiple blocks).
+    fence_state: tuple[str, int] | None = (open_char, open_len)
+    for body_line in body_lines:
+        fence_state = _update_fence_state(body_line, fence_state)
+        if fence_state is None:
+            return None
+
+    if not close_footer.endswith("\n"):
+        close_footer += "\n"
+
+    wrapper_tokens = count_tokens(open_header + close_footer)
+    if wrapper_tokens >= max_tokens:
+        return None
+
+    inner_budget = max(1, max_tokens - wrapper_tokens)
+    atomic_pieces: list[str] = []
+    for body_line in body_lines:
+        if count_tokens(open_header + body_line + close_footer) <= max_tokens:
+            atomic_pieces.append(body_line)
+        else:
+            atomic_pieces.extend(_binary_slice_text(body_line, inner_budget, count_tokens))
+
+    if not atomic_pieces:
+        return [open_header + close_footer]
+
+    slices: list[str] = []
+    current_body = ""
+    for piece in atomic_pieces:
+        candidate_body = current_body + piece
+        body_with_nl = (
+            candidate_body if (not candidate_body or candidate_body.endswith("\n")) else candidate_body + "\n"
+        )
+        candidate = open_header + body_with_nl + close_footer
+        if current_body and count_tokens(candidate) > max_tokens:
+            flushed_body = current_body if current_body.endswith("\n") else current_body + "\n"
+            slices.append(open_header + flushed_body + close_footer)
+            current_body = piece
+        else:
+            current_body = candidate_body
+
+    if current_body:
+        flushed_body = current_body if current_body.endswith("\n") else current_body + "\n"
+        slices.append(open_header + flushed_body + close_footer)
+
+    return slices
+
+
 def _split_block_within_budget(
     text: str,
     max_tokens: int,
@@ -230,6 +322,9 @@ def _split_block_within_budget(
     elif stage == 4:
         parts = _split_outside_fences(text, "line")
     else:
+        fenced_parts = _split_oversized_fenced_block(text, max_tokens, count_tokens)
+        if fenced_parts is not None:
+            return fenced_parts
         return _binary_slice_text(text, max_tokens, count_tokens)
 
     # If the current split level did not break the block into smaller pieces, advance immediately

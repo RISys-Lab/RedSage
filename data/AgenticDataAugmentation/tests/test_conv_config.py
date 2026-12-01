@@ -212,3 +212,16 @@ def test_config_fingerprint_determinism_and_sensitivity(tmp_path: Path) -> None:
     fp_eb2 = compute_config_fingerprint(cfg_eb2, "redsage-conv-v1")
     assert fp_eb1 == fp_eb2
     assert fp1 != fp_eb1
+
+
+def test_validation_error_hides_credentials(tmp_path: Path) -> None:
+    secret_api = "sk-super-secret-api-value"
+    secret_hf = "hf_super_secret_token_value"
+    with pytest.raises(ValidationError) as exc_info:
+        load_config(
+            cli_overrides={"dataset": "local.jsonl", "output_dir": tmp_path / "out"},
+            env={"OPENAI_API_KEY": secret_api, "HF_TOKEN": secret_hf},
+        )
+    err_text = str(exc_info.value)
+    assert secret_api not in err_text
+    assert secret_hf not in err_text

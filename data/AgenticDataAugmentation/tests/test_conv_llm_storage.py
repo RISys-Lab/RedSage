@@ -97,7 +97,7 @@ async def test_async_llm_client_success_null_guards_and_error_classification() -
         with pytest.raises(EmptyResponseError):
             await llm.complete([{"role": "user", "content": "hi"}], 64, 0.5)
 
-        # None content -> EmptyResponseError
+        # None content with stop -> EmptyResponseError
         mock_openai.chat.completions.create = AsyncMock(
             return_value=SimpleNamespace(
                 choices=[SimpleNamespace(message=SimpleNamespace(content=None), finish_reason="stop")]
@@ -105,6 +105,20 @@ async def test_async_llm_client_success_null_guards_and_error_classification() -
         )
         with pytest.raises(EmptyResponseError):
             await llm.complete([{"role": "user", "content": "hi"}], 64, 0.5)
+
+        # None content with content_filter or length preserves finish_reason and usage tokens
+        for reason in ("content_filter", "length"):
+            mock_openai.chat.completions.create = AsyncMock(
+                return_value=SimpleNamespace(
+                    choices=[SimpleNamespace(message=SimpleNamespace(content=None), finish_reason=reason)],
+                    usage=SimpleNamespace(prompt_tokens=42, completion_tokens=17),
+                )
+            )
+            norm_res = await llm.complete([{"role": "user", "content": "hi"}], 64, 0.5)
+            assert norm_res.content == ""
+            assert norm_res.finish_reason == reason
+            assert norm_res.prompt_tokens == 42
+            assert norm_res.completion_tokens == 17
 
         # HTTP 400 context overflow vs HTTP 400 policy vs 401 vs 429 vs timeout
         mock_openai.chat.completions.create = AsyncMock(

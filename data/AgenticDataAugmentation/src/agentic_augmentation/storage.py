@@ -97,6 +97,17 @@ class Stage2Task:
 
 
 @dataclass(frozen=True)
+class Stage2TaskRef:
+    """Lightweight Stage 2 work reference without duplicating chunk text across plans."""
+
+    chunk_id: str
+    plan_idx: int
+    seed_id: str
+    chunk_idx: int
+    plan: AugmentationPlanItem
+
+
+@dataclass(frozen=True)
 class ExportStats:
     """Counters returned by Stage 3 export."""
 
@@ -249,6 +260,25 @@ class RunStore:
         }
         write_json_atomic(self.manifest_path, manifest)
 
+    def get_manifest_dataset(self) -> str | None:
+        """Return the original input dataset recorded in run_manifest.json, if available."""
+        if not self.manifest_path.is_file():
+            return None
+        try:
+            data = json.loads(self.manifest_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return None
+        if not isinstance(data, Mapping):
+            return None
+        cfg_obj = data.get("config")
+        if not isinstance(cfg_obj, Mapping):
+            return None
+        dataset_val = cfg_obj.get("dataset")
+        if not isinstance(dataset_val, str):
+            return None
+        stripped = dataset_val.strip()
+        return stripped or None
+
     def save_stage0(self, chunks: Sequence[SeedChunk], stats: IngestionStats) -> None:
         """Idempotently persist all Stage 0 chunks and ingestion metadata atomically."""
         with self._conn:
@@ -378,6 +408,61 @@ class RunStore:
                 ),
             )
 
+    def get_chunk_seed_data(self, chunk_id: str) -> str:
+        """Fetch raw Markdown chunk text for lazy Stage 2 prompt construction."""
+        row = self._conn.execute(
+            "SELECT seed_data FROM chunks WHERE chunk_id = ?",
+            (chunk_id,),
+        ).fetchone()
+        if row is None:
+            raise KeyError(f"Chunk not found in state.db: {chunk_id}")
+        return str(row["seed_data"])
+
+    def get_pending_stage2_refs(self, retry_failed: bool) -> list[Stage2TaskRef]:
+        """Return lightweight pending Stage 2 references ordered by chunk_id."""
+        rows = self._conn.execute(
+            """
+            SELECT p.chunk_id, p.seed_id, p.chunk_idx, p.plans_json
+            FROM plans p
+            ORDER BY p.chunk_id
+            """
+        ).fetchall()
+
+        done_rows = self._conn.execute(
+            "SELECT chunk_id, plan_idx FROM conversations"
+        ).fetchall()
+        done_keys = {(row["chunk_id"], int(row["plan_idx"])) for row in done_rows}
+
+        failure_rows = self._conn.execute(
+            "SELECT chunk_id, plan_idx, retryable FROM failures WHERE stage = 'stage2'"
+        ).fetchall()
+        blocked_keys = {
+            (row["chunk_id"], int(row["plan_idx"]))
+            for row in failure_rows
+            if not (retry_failed and int(row["retryable"]) == 1)
+        }
+
+        refs: list[Stage2TaskRef] = []
+        for row in rows:
+            chunk_id = row["chunk_id"]
+            seed_id = row["seed_id"]
+            chunk_idx = int(row["chunk_idx"])
+            raw_plans = json.loads(row["plans_json"])
+            for plan_idx, raw_plan in enumerate(raw_plans):
+                key = (chunk_id, plan_idx)
+                if key in done_keys or key in blocked_keys:
+                    continue
+                refs.append(
+                    Stage2TaskRef(
+                        chunk_id=chunk_id,
+                        plan_idx=plan_idx,
+                        seed_id=seed_id,
+                        chunk_idx=chunk_idx,
+                        plan=AugmentationPlanItem.model_validate(raw_plan),
+                    )
+                )
+        return refs
+
     def get_pending_stage2_tasks(self, retry_failed: bool) -> list[Stage2Task]:
         """Return pending (chunk_id, plan_idx) tasks ordered by chunk_id for prefix cache locality."""
         rows = self._conn.execute(
@@ -428,7 +513,7 @@ class RunStore:
 
     def save_stage2_conversation(
         self,
-        task: Stage2Task,
+        task: Stage2Task | Stage2TaskRef,
         blocks: Sequence[ParsedConversation],
         count_tokens: Callable[[str], int],
         prompt_tokens: int,

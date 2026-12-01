@@ -245,3 +245,25 @@ def test_chunking_h3_tilde_fences_breadcrumb_truncation_and_tail_merge() -> None
     et_chunks = chunk_seed_document(empty_title_doc, max_tokens=80, min_tokens=10, count_tokens=count_tokens)
     assert len(et_chunks) >= 2
     assert all(c.chunk_tokens <= 80 for c in et_chunks)
+
+
+def test_chunking_oversized_fenced_code_block_preserves_balanced_fences() -> None:
+    count_tokens, _ = build_token_counter(None)
+    code_lines = [f"def fn_{i}(x):\n    return x + {i}  # payload padding value" for i in range(16)]
+    fenced_text = "```python\n" + "\n".join(code_lines) + "\n```\n"
+    doc = SeedDocument(
+        seed_id="big_code",
+        title="Big Code",
+        type="Skills",
+        source="unit",
+        text=fenced_text,
+        text_column="refined_content",
+    )
+
+    chunks = chunk_seed_document(doc, max_tokens=120, min_tokens=10, count_tokens=count_tokens)
+    assert len(chunks) >= 2
+    for chunk in chunks:
+        assert chunk.chunk_tokens <= 120
+        assert "```python\n" in chunk.seed_data
+        assert chunk.seed_data.count("```") == 2
+        assert chunk.seed_data.rstrip().endswith("```")

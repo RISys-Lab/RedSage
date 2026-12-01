@@ -209,10 +209,14 @@ class AsyncLLMClient:
         if not choices:
             raise EmptyResponseError("LLM response contained no choices.")
 
+        finish_reason = getattr(choices[0], "finish_reason", None)
         message = getattr(choices[0], "message", None)
         content = getattr(message, "content", None) if message is not None else None
         if content is None:
-            raise EmptyResponseError("LLM response message content is None.")
+            if finish_reason in {"content_filter", "length"}:
+                content = ""
+            else:
+                raise EmptyResponseError("LLM response message content is None.")
 
         usage = getattr(response, "usage", None)
         prompt_tokens = int(getattr(usage, "prompt_tokens", 0) or 0) if usage is not None else 0
@@ -222,7 +226,7 @@ class AsyncLLMClient:
 
         return LLMResponse(
             content=content,
-            finish_reason=getattr(choices[0], "finish_reason", None),
+            finish_reason=finish_reason,
             prompt_tokens=prompt_tokens,
             completion_tokens=completion_tokens,
             latency_ms=latency_ms,

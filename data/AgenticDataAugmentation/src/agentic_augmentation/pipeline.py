@@ -44,7 +44,7 @@ from agentic_augmentation.prompts import (
 )
 from agentic_augmentation.storage import (
     RunStore,
-    Stage2Task,
+    Stage2TaskRef,
     export_redsage_conv,
     push_parquet_dir_to_hub,
     resolve_hf_token,
@@ -132,6 +132,20 @@ class ConversationPipeline:
         return 0
 
     async def _run_export_stage(self, store: RunStore) -> int:
+        if self.cfg.push_to_hub:
+            assert self.cfg.hub_repo is not None
+            source_dataset = self.cfg.dataset or store.get_manifest_dataset()
+            if not source_dataset:
+                raise ValueError(
+                    "Refusing --push-to-hub during --export-only: unable to verify source "
+                    "dataset provenance from run_manifest.json."
+                )
+            if self.cfg.hub_repo == source_dataset:
+                raise ValueError(
+                    f"hub_repo '{self.cfg.hub_repo}' matches the source dataset "
+                    f"'{source_dataset}'; refusing to overwrite source data."
+                )
+
         stats = export_redsage_conv(
             store,
             export_format=self.cfg.export_format,
@@ -255,66 +269,70 @@ class ConversationPipeline:
                         )
 
                 async def _execute_bounded(
-                    coros: list[Awaitable[None]],
+                    items: Sequence[_T],
+                    worker_fn: Callable[[_T], Awaitable[None]],
                     desc: str,
                 ) -> None:
-                    if not coros:
+                    if not items:
                         return
-                    tasks: list[asyncio.Task[None]] = []
-                    for coro in coros:
-                        if shutdown_event.is_set():
-                            break
-                        tasks.append(asyncio.create_task(coro))
-
+                    total = len(items)
+                    item_iter = iter(items)
                     completed = 0
-                    total = len(tasks)
                     disable_tqdm = not sys.stderr.isatty()
                     pbar = tqdm(total=total, desc=desc, disable=disable_tqdm)
-                    try:
-                        pending_tasks: set[asyncio.Task[None]] = set(tasks)
-                        shutdown_waiter = asyncio.create_task(shutdown_event.wait())
-                        try:
-                            while pending_tasks:
-                                done, _ = await asyncio.wait(
-                                    pending_tasks | {shutdown_waiter},
-                                    return_when=asyncio.FIRST_COMPLETED,
-                                )
-                                if shutdown_waiter in done:
-                                    # Stop launching new work and drain active tasks up to timeout
-                                    if pending_tasks:
-                                        _, still_running = await asyncio.wait(
-                                            pending_tasks,
-                                            timeout=_DRAIN_TIMEOUT_SECONDS,
-                                        )
-                                        for t in still_running:
-                                            t.cancel()
-                                        if still_running:
-                                            await asyncio.gather(
-                                                *still_running, return_exceptions=True
-                                            )
-                                    raise PipelineInterruptedError(
-                                        f"Interrupted during {desc}."
-                                    )
 
-                                pending_tasks -= done
-                                for task in done:
-                                    exc = task.exception()
-                                    if exc is not None:
-                                        for rem in pending_tasks:
-                                            rem.cancel()
-                                        if pending_tasks:
-                                            await asyncio.gather(
-                                                *pending_tasks, return_exceptions=True
-                                            )
-                                        raise exc
-                                    completed += 1
-                                    pbar.update(1)
-                                    if completed % _LOG_PROGRESS_EVERY == 0 or completed == total:
-                                        logger.info("%s progress: %d/%d", desc, completed, total)
-                        finally:
-                            shutdown_waiter.cancel()
-                            await asyncio.gather(shutdown_waiter, return_exceptions=True)
+                    async def _worker() -> None:
+                        nonlocal completed
+                        while not shutdown_event.is_set():
+                            try:
+                                item = next(item_iter)
+                            except StopIteration:
+                                return
+                            await worker_fn(item)
+                            if shutdown_event.is_set():
+                                return
+                            completed += 1
+                            pbar.update(1)
+                            if completed % _LOG_PROGRESS_EVERY == 0 or completed == total:
+                                logger.info("%s progress: %d/%d", desc, completed, total)
+
+                    worker_count = min(self.cfg.max_concurrency, total)
+                    workers: set[asyncio.Task[None]] = {
+                        asyncio.create_task(_worker()) for _ in range(worker_count)
+                    }
+                    shutdown_waiter = asyncio.create_task(shutdown_event.wait())
+                    try:
+                        while workers:
+                            done, _ = await asyncio.wait(
+                                workers | {shutdown_waiter},
+                                return_when=asyncio.FIRST_COMPLETED,
+                            )
+                            if shutdown_waiter in done:
+                                if workers:
+                                    _, still_running = await asyncio.wait(
+                                        workers,
+                                        timeout=_DRAIN_TIMEOUT_SECONDS,
+                                    )
+                                    for t in still_running:
+                                        t.cancel()
+                                    if still_running:
+                                        await asyncio.gather(
+                                            *still_running, return_exceptions=True
+                                        )
+                                raise PipelineInterruptedError(f"Interrupted during {desc}.")
+
+                            workers -= done
+                            for task in done:
+                                exc = task.exception()
+                                if exc is not None:
+                                    for rem in workers:
+                                        rem.cancel()
+                                    if workers:
+                                        await asyncio.gather(*workers, return_exceptions=True)
+                                    raise exc
                     finally:
+                        shutdown_waiter.cancel()
+                        await asyncio.gather(shutdown_waiter, return_exceptions=True)
                         pbar.close()
 
                 async def _run_retryable_call(
@@ -343,6 +361,8 @@ class ConversationPipeline:
                         if shutdown_event.is_set():
                             return
                         async with semaphore:
+                            if shutdown_event.is_set():
+                                return
                             try:
                                 resp: LLMResponse = await llm.complete(
                                     messages=messages,
@@ -478,7 +498,10 @@ class ConversationPipeline:
                         handle_response=_handle_s1,
                     )
 
-                async def _process_stage2_task(task: Stage2Task) -> None:
+                chunk_seed_cache: dict[str, str] = {}
+                max_cached_chunks = max(4, self.cfg.max_concurrency * 2)
+
+                async def _process_stage2_ref(ref: Stage2TaskRef) -> None:
                     def _handle_s2(
                         resp: LLMResponse, prompt_tok_sum: int, comp_tok_sum: int
                     ) -> tuple[bool, str, list[str]]:
@@ -490,7 +513,7 @@ class ConversationPipeline:
                             )
                             return False, err_cls, val_res.errors
                         store.save_stage2_conversation(
-                            task=task,
+                            task=ref,
                             blocks=parse_result.conversations,
                             count_tokens=count_tokens,
                             prompt_tokens=prompt_tok_sum,
@@ -499,13 +522,20 @@ class ConversationPipeline:
                         )
                         return True, "", []
 
+                    seed_data = chunk_seed_cache.get(ref.chunk_id)
+                    if seed_data is None:
+                        seed_data = store.get_chunk_seed_data(ref.chunk_id)
+                        if len(chunk_seed_cache) >= max_cached_chunks:
+                            chunk_seed_cache.clear()
+                        chunk_seed_cache[ref.chunk_id] = seed_data
+
                     await _run_retryable_call(
                         stage="stage2",
-                        chunk_id=task.chunk_id,
-                        plan_idx=task.plan_idx,
-                        seed_id=task.seed_id,
-                        chunk_idx=task.chunk_idx,
-                        messages=build_augmenter_messages(task.seed_data, task.plan),
+                        chunk_id=ref.chunk_id,
+                        plan_idx=ref.plan_idx,
+                        seed_id=ref.seed_id,
+                        chunk_idx=ref.chunk_idx,
+                        messages=build_augmenter_messages(seed_data, ref.plan),
                         max_tokens=self.cfg.augmenter_max_tokens,
                         handle_response=_handle_s2,
                     )
@@ -514,15 +544,17 @@ class ConversationPipeline:
                 stage1_chunks = store.get_pending_stage1_chunks(self.cfg.retry_failed)
                 logger.info("Stage 1 pending chunks: %d", len(stage1_chunks))
                 await _execute_bounded(
-                    [_process_stage1_chunk(c) for c in stage1_chunks],
+                    stage1_chunks,
+                    _process_stage1_chunk,
                     desc="Stage 1 (Planner)",
                 )
 
                 # Stage 2: Chunk-ordered Augmenter
-                stage2_tasks = store.get_pending_stage2_tasks(self.cfg.retry_failed)
-                logger.info("Stage 2 pending plans: %d", len(stage2_tasks))
+                stage2_refs = store.get_pending_stage2_refs(self.cfg.retry_failed)
+                logger.info("Stage 2 pending plans: %d", len(stage2_refs))
                 await _execute_bounded(
-                    [_process_stage2_task(t) for t in stage2_tasks],
+                    stage2_refs,
+                    _process_stage2_ref,
                     desc="Stage 2 (Augmenter)",
                 )
 

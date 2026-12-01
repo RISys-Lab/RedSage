@@ -426,3 +426,135 @@ def test_pipeline_and_cli_handle_preflight_llm_errors_cleanly(
     assert rc_missing_retry == 1
     assert not missing_dir.exists()
     mock_llm_cls.assert_not_called()
+
+
+def test_export_only_push_to_hub_guards_against_source_dataset_overwrite(
+    sample_seed_jsonl: Path,
+    tmp_path: Path,
+) -> None:
+    out_dir = tmp_path / "export_guard_out"
+
+    def ok_handler(call: dict[str, Any]) -> LLMResponse:
+        if "Augmentation Type Planner Agent" in call["messages"][0]["content"]:
+            return LLMResponse(_VALID_PLANNER_JSON, "stop", 10, 10, 1.0)
+        return LLMResponse(_valid_dialogue("Hub Guard Test"), "stop", 10, 10, 1.0)
+
+    with patch("agentic_augmentation.pipeline.AsyncLLMClient", return_value=_ScriptedLLM(ok_handler)):
+        assert (
+            main(
+                [
+                    "--dataset",
+                    str(sample_seed_jsonl),
+                    "--model",
+                    "mock-teacher",
+                    "--limit",
+                    "1",
+                    "--output-dir",
+                    str(out_dir),
+                ]
+            )
+            == 0
+        )
+
+    # Matching hub_repo == original manifest dataset must fail with exit 1 without uploading
+    with patch("agentic_augmentation.pipeline.push_parquet_dir_to_hub") as mock_push:
+        rc_same = main(
+            [
+                "--export-only",
+                "--push-to-hub",
+                "--hub-repo",
+                str(sample_seed_jsonl),
+                "--hf-token",
+                "hf_test_token",
+                "--output-dir",
+                str(out_dir),
+            ]
+        )
+    assert rc_same == 1
+    mock_push.assert_not_called()
+
+    # Separate hub_repo succeeds
+    with patch("agentic_augmentation.pipeline.push_parquet_dir_to_hub") as mock_push:
+        rc_diff = main(
+            [
+                "--export-only",
+                "--push-to-hub",
+                "--hub-repo",
+                "RISys-Lab/RedSage-Conv-Separate",
+                "--hf-token",
+                "hf_test_token",
+                "--output-dir",
+                str(out_dir),
+            ]
+        )
+    assert rc_diff == 0
+    mock_push.assert_called_once()
+
+    # Missing run_manifest.json prevents unverified --push-to-hub during --export-only
+    (out_dir / "run_manifest.json").unlink()
+    with patch("agentic_augmentation.pipeline.push_parquet_dir_to_hub") as mock_push:
+        rc_no_manifest = main(
+            [
+                "--export-only",
+                "--push-to-hub",
+                "--hub-repo",
+                "RISys-Lab/RedSage-Conv-Separate",
+                "--hf-token",
+                "hf_test_token",
+                "--output-dir",
+                str(out_dir),
+            ]
+        )
+    assert rc_no_manifest == 1
+    mock_push.assert_not_called()
+
+
+async def test_pipeline_bounded_worker_pool_and_shutdown_stops_queued_work(
+    sample_seed_jsonl: Path,
+    tmp_path: Path,
+) -> None:
+    import asyncio
+    import os
+    import signal
+
+    out_dir = tmp_path / "shutdown_out"
+    active = 0
+    max_active = 0
+    stage2_calls = 0
+
+    class _BoundedSlowLLM(_ScriptedLLM):
+        async def complete(
+            self,
+            messages: Sequence[Mapping[str, str]],
+            max_tokens: int,
+            temperature: float,
+            extra_body: Mapping[str, Any] | None = None,
+        ) -> LLMResponse:
+            nonlocal active, max_active, stage2_calls
+            active += 1
+            max_active = max(max_active, active)
+            try:
+                sys_msg = messages[0]["content"]
+                if "Augmentation Type Planner Agent" in sys_msg:
+                    return LLMResponse(_VALID_PLANNER_JSON, "stop", 10, 10, 1.0)
+                stage2_calls += 1
+                if stage2_calls == 1:
+                    # Trigger SIGINT on first Stage 2 call so remaining queued plans do not launch
+                    os.kill(os.getpid(), signal.SIGINT)
+                    await asyncio.sleep(0.05)
+                return LLMResponse(_valid_dialogue("Interrupted Test"), "stop", 10, 10, 1.0)
+            finally:
+                active -= 1
+
+    cfg = AugmentationConfig(
+        dataset=str(sample_seed_jsonl),
+        model="mock-teacher",
+        output_dir=out_dir,
+        max_concurrency=1,
+    )
+    rc = await ConversationPipeline(cfg, llm_client=_BoundedSlowLLM(lambda _c: None)).run()
+    assert rc == 130
+    assert max_active == 1
+    assert stage2_calls == 1
+    summary = json.loads((out_dir / "run_summary.json").read_text(encoding="utf-8"))
+    assert summary["status"] == "interrupted"

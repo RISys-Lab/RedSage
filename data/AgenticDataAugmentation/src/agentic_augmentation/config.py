@@ -22,7 +22,7 @@ ENV_TO_CONFIG_KEY: dict[str, str] = {
 class AugmentationConfig(BaseModel):
     """Canonical configuration for the RedSage-Conv augmentation pipeline."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
     # Dataset ingestion
     dataset: str | None = None
