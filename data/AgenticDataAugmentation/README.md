@@ -2,7 +2,7 @@
 
 AgenticDataAugmentation reproduces the two-stage **Planner → Augmenter** data-generation pipeline from the RedSage ICLR 2026 paper (Section 3.2 and Appendix A.3). Given cybersecurity seed documents from [`RISys-Lab/RedSage-Seed`](https://huggingface.co/datasets/RISys-Lab/RedSage-Seed) or local JSONL/Parquet corpora, it generates and deterministically validates multi-turn, role-grounded cybersecurity dialogues matching the `RISys-Lab/RedSage-Conv` schema.
 
-> **Scope:** This module releases the **`RedSage-Conv`** conversation generation pipeline. Benchmark generation (`RedSage-Bench` MCQA/OpenQA) is excluded and will be released separately.
+> **Scope:** This module releases the **`RedSage-Conv`** conversation generation pipeline.
 
 This folder is a self-contained data-processing package; its dependencies are optional and are not required for RedSage inference, training, or evaluation.
 

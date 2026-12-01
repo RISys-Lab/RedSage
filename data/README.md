@@ -14,6 +14,6 @@ This folder contains data-processing modules for RedSage. The root
 
 - `FineWebSecurity` is self-contained and optional; its dependencies are not required for RedSage inference, training, or evaluation.
 - Legacy API, vLLM, prompt-based, and embedding FineWeb filters were removed. The available FineWeb workflow is the BERT/ModernBERT filtering path.
-- `AgenticDataAugmentation` is self-contained and optional; it implements the `RedSage-Conv` generation pipeline over `openai.AsyncOpenAI` and SQLite WAL state tracking (`RedSage-Bench` generation is deferred to a future release).
+- `AgenticDataAugmentation` is self-contained and optional; it implements the `RedSage-Conv` generation pipeline over `openai.AsyncOpenAI` and SQLite WAL state tracking.
 
 For module setup, commands, output layouts, resume behavior, and Hugging Face upload, see [`FineWebSecurity/README.md`](FineWebSecurity/README.md) and [`AgenticDataAugmentation/README.md`](AgenticDataAugmentation/README.md).
