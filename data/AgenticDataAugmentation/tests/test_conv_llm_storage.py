@@ -335,3 +335,4 @@ def test_push_parquet_dir_to_hub_and_token_resolution(
         _, kwargs = api_instance.upload_folder.call_args
         assert kwargs["path_in_repo"] == "data/cybersecurity_tools_cli"
         assert kwargs["allow_patterns"] == ["*.parquet"]
+        assert kwargs["delete_patterns"] == ["redsage_conv-*.parquet"]

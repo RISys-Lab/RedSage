@@ -801,5 +801,6 @@ def push_parquet_dir_to_hub(
         repo_id=repo_id,
         repo_type="dataset",
         allow_patterns=["*.parquet"],
+        delete_patterns=["redsage_conv-*.parquet"],
         commit_message=f"Upload RedSage-Conv Parquet shards ({config_name})",
     )

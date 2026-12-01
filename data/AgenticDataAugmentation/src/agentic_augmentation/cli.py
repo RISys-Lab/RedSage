@@ -14,6 +14,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from agentic_augmentation.config import AugmentationConfig, load_config
+from agentic_augmentation.llm import LLMError
 from agentic_augmentation.pipeline import ConversationPipeline
 
 logger = logging.getLogger(__name__)
@@ -207,7 +208,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         _prepare_output_dir(cfg)
         pipeline = ConversationPipeline(cfg)
         return asyncio.run(pipeline.run())
-    except (ValidationError, ValueError, FileNotFoundError, FileExistsError, RuntimeError) as exc:
+    except (ValidationError, ValueError, FileNotFoundError, FileExistsError, RuntimeError, LLMError) as exc:
         logger.error("Fatal error: %s", exc)
         return 1
     except KeyboardInterrupt:

@@ -223,3 +223,47 @@ print("hi")
 
     stripped, had_think = strip_think_blocks("no think here")
     assert had_think is False and stripped == "no think here"
+
+
+def test_augmenter_lexer_preserves_protocol_markers_inside_closed_fences() -> None:
+    # Closed code block demonstrating exact line-start protocol markers must pass
+    closed_example = """<|start|>
+<|title|>: Chat Format Walkthrough
+<|system|>: You are a helpful cybersecurity assistant.
+<|user|>: Show an example dialogue template.
+<|assistant|>: Here is the exact format inside a fenced code block:
+
+```text
+<|start|>
+<|title|>: Example Conversation
+<|system|>: Custom system prompt.
+<|user|>: Initial question
+<|assistant|>: Detailed response
+<|end|>
+```
+
+And here is a closing summary.
+<|end|>"""
+    parsed_ok = parse_augmenter_output(closed_example)
+    assert parsed_ok.unclosed_fence is False
+    assert parsed_ok.parse_errors == []
+    assert len(parsed_ok.conversations) == 1
+    assert "<|start|>" in parsed_ok.conversations[0].conversations[2].content
+    assert validate_augmenter_response(parsed_ok, finish_reason="stop").valid is True
+
+    # An unclosed bare fence before <|user|>: must still fail even if a later turn has a closed fence
+    unclosed_then_balanced = """<|start|>
+<|title|>: Unclosed First Turn
+<|system|>: Helper.
+<|user|>: Question 1?
+<|assistant|>: ```
+unclosed code snippet
+<|user|>: Question 2?
+<|assistant|>: ```
+balanced later fence
+```
+<|end|>"""
+    parsed_bad = parse_augmenter_output(unclosed_then_balanced)
+    assert parsed_bad.unclosed_fence is True
+    assert "unclosed_code_fence" in parsed_bad.parse_errors
+    assert validate_augmenter_response(parsed_bad, finish_reason="stop").valid is False

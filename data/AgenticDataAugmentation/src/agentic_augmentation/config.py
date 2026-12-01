@@ -218,6 +218,8 @@ def compute_config_fingerprint(cfg: AugmentationConfig, prompt_version: str) -> 
         "min_chunk_tokens": cfg.min_chunk_tokens,
         "planner_max_tokens": cfg.planner_max_tokens,
         "augmenter_max_tokens": cfg.augmenter_max_tokens,
+        "temperature": cfg.temperature,
+        "extra_body": cfg.extra_body,
         "max_plans_per_chunk": cfg.max_plans_per_chunk,
         "tokenizer": cfg.tokenizer,
         "prompt_version": prompt_version,

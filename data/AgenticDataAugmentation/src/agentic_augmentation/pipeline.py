@@ -25,6 +25,7 @@ from agentic_augmentation.llm import (
     AsyncLLMClient,
     ContextOverflowError,
     EmptyResponseError,
+    LLMError,
     LLMResponse,
     NonRetryableLLMError,
     RetryableTransportError,
@@ -533,7 +534,7 @@ class ConversationPipeline:
                     conversations_exported=0,
                 )
                 return 130
-            except CircuitBreakerAbortError as exc:
+            except (CircuitBreakerAbortError, LLMError) as exc:
                 logger.error("%s", exc)
                 store.write_summary(
                     status="aborted",

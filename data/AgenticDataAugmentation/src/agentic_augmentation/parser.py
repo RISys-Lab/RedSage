@@ -183,6 +183,73 @@ def _trim_outer_blank_lines(lines: list[str]) -> str:
     return "\n".join(lines[start:end])
 
 
+def _has_matching_close_fence(
+    lines: list[str],
+    start_idx: int,
+    fence_state: tuple[str, int],
+    *,
+    current_is_end_marker: bool,
+) -> bool:
+    """Return True if an open fence actually closes cleanly later in the current block."""
+    open_char, open_len = fence_state
+    close_idx: int | None = None
+
+    for idx in range(start_idx + 1, len(lines)):
+        line = lines[idx]
+        stripped = line.strip()
+        if (
+            stripped.startswith("<|system|>:")
+            or stripped.startswith("<|user|>:")
+            or stripped.startswith("<|assistant|>:")
+        ):
+            colon_idx = stripped.find(":")
+            first_line = stripped[colon_idx + 1 :].strip()
+            role_match = _FENCE_LINE_RE.match(first_line) if first_line else None
+            if role_match is not None:
+                role_marker = role_match.group(1)
+                if role_marker[0] == open_char and len(role_marker) >= open_len:
+                    # A later turn opened a matching fence before the prior fence closed.
+                    return False
+
+        match = _FENCE_LINE_RE.match(line)
+        if match is not None:
+            marker = match.group(1)
+            if marker[0] == open_char and len(marker) >= open_len:
+                if line[match.end() :].strip():
+                    # A new opening fence with an info string means the prior fence was unclosed.
+                    return False
+                close_idx = idx
+                break
+
+    if close_idx is None:
+        return False
+
+    local_fence: tuple[str, int] | None = None
+    for idx in range(close_idx + 1, len(lines)):
+        line = lines[idx]
+        stripped = line.strip()
+
+        if local_fence is None:
+            if stripped == "<|end|>":
+                return True
+            if (
+                stripped.startswith("<|system|>:")
+                or stripped.startswith("<|user|>:")
+                or stripped.startswith("<|assistant|>:")
+            ):
+                colon_idx = stripped.find(":")
+                first_line = stripped[colon_idx + 1 :].strip()
+                if first_line:
+                    local_fence = _update_fence_state(first_line, local_fence)
+                continue
+
+        local_fence = _update_fence_state(line, local_fence)
+
+    if current_is_end_marker:
+        return False
+    return local_fence is None
+
+
 def parse_augmenter_output(raw_text: str) -> ParseResult:
     """Lex Stage 2 Augmenter <|...|> conversation blocks while preserving Markdown indentation."""
     normalized = raw_text.replace("\r\n", "\n").replace("\r", "\n")
@@ -221,11 +288,17 @@ def parse_augmenter_output(raw_text: str) -> ParseResult:
         current_role = None
         content_lines = []
 
-    for line in cleaned.split("\n"):
+    lines = cleaned.split("\n")
+    for idx, line in enumerate(lines):
         stripped = line.strip()
 
         if in_code_fence is not None:
-            if _is_protocol_marker_line(stripped):
+            if _is_protocol_marker_line(stripped) and not _has_matching_close_fence(
+                lines,
+                idx,
+                in_code_fence,
+                current_is_end_marker=(stripped == "<|end|>"),
+            ):
                 parse_errors.append("unclosed_code_fence")
                 saw_unclosed_fence = True
                 in_code_fence = None

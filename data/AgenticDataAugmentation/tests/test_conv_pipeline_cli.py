@@ -348,3 +348,51 @@ async def test_pipeline_error_classes_empty_response_content_filter_and_hub_push
         "context_overflow": 1,
     }
     assert summary["conversations_exported"] == 2
+
+
+def test_pipeline_and_cli_handle_preflight_llm_errors_cleanly(
+    sample_seed_jsonl: Path,
+    tmp_path: Path,
+) -> None:
+    import asyncio
+
+    class _FailingPreflightLLM(_ScriptedLLM):
+        def __init__(self, exc: Exception) -> None:
+            super().__init__(lambda _c: LLMResponse("", "stop", 0, 0, 0.0))
+            self._exc = exc
+
+        async def preflight_check(self) -> None:
+            raise self._exc
+
+    # NonRetryableLLMError during preflight -> exit 1 with aborted run_summary.json
+    out_auth = tmp_path / "preflight_auth"
+    cfg_auth = AugmentationConfig(
+        dataset=str(sample_seed_jsonl),
+        model="mock-teacher",
+        output_dir=out_auth,
+    )
+    rc_auth = asyncio.run(
+        ConversationPipeline(
+            cfg_auth,
+            llm_client=_FailingPreflightLLM(NonRetryableLLMError("invalid key", http_status=401)),
+        ).run()
+    )
+    assert rc_auth == 1
+    assert json.loads((out_auth / "run_summary.json").read_text(encoding="utf-8"))["status"] == "aborted"
+
+    # RetryableTransportError during preflight via cli.main -> exit 1 without traceback
+    out_conn = tmp_path / "preflight_conn"
+    failing_conn = _FailingPreflightLLM(RetryableTransportError("connection refused"))
+    with patch("agentic_augmentation.pipeline.AsyncLLMClient", return_value=failing_conn):
+        rc_cli = main(
+            [
+                "--dataset",
+                str(sample_seed_jsonl),
+                "--model",
+                "mock-teacher",
+                "--output-dir",
+                str(out_conn),
+            ]
+        )
+    assert rc_cli == 1
+    assert json.loads((out_conn / "run_summary.json").read_text(encoding="utf-8"))["status"] == "aborted"

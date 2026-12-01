@@ -201,3 +201,14 @@ def test_config_fingerprint_determinism_and_sensitivity(tmp_path: Path) -> None:
     assert fp1 == fp2  # api_key, output_dir, max_concurrency do not alter fingerprint
     assert fp1 != fp3  # model changes fingerprint
     assert fp1 != compute_config_fingerprint(cfg1, "redsage-conv-v2")
+
+    # temperature and extra_body must affect the resume fingerprint, independent of key order
+    cfg_temp = cfg1.model_copy(update={"temperature": 0.2})
+    assert fp1 != compute_config_fingerprint(cfg_temp, "redsage-conv-v1")
+
+    cfg_eb1 = cfg1.model_copy(update={"extra_body": {"b": 2, "a": {"y": 1, "x": 0}}})
+    cfg_eb2 = cfg1.model_copy(update={"extra_body": {"a": {"x": 0, "y": 1}, "b": 2}})
+    fp_eb1 = compute_config_fingerprint(cfg_eb1, "redsage-conv-v1")
+    fp_eb2 = compute_config_fingerprint(cfg_eb2, "redsage-conv-v1")
+    assert fp_eb1 == fp_eb2
+    assert fp1 != fp_eb1
