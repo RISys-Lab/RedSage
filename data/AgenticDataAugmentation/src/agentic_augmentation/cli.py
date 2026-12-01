@@ -159,6 +159,10 @@ def _prepare_output_dir(cfg: AugmentationConfig) -> None:
         return
 
     if cfg.resume:
+        if not state_db.is_file():
+            raise FileNotFoundError(
+                f"--resume requires an existing state.db in '{out_dir}'."
+            )
         return
 
     if cfg.overwrite:

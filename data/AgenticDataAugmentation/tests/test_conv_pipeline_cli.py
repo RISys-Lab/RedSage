@@ -396,3 +396,33 @@ def test_pipeline_and_cli_handle_preflight_llm_errors_cleanly(
         )
     assert rc_cli == 1
     assert json.loads((out_conn / "run_summary.json").read_text(encoding="utf-8"))["status"] == "aborted"
+
+    # --resume and --retry-failed must fail fast when state.db does not exist
+    missing_dir = tmp_path / "missing_resume_dir"
+    with patch("agentic_augmentation.pipeline.AsyncLLMClient") as mock_llm_cls:
+        rc_missing_resume = main(
+            [
+                "--dataset",
+                str(sample_seed_jsonl),
+                "--model",
+                "mock-teacher",
+                "--resume",
+                "--output-dir",
+                str(missing_dir),
+            ]
+        )
+        rc_missing_retry = main(
+            [
+                "--dataset",
+                str(sample_seed_jsonl),
+                "--model",
+                "mock-teacher",
+                "--retry-failed",
+                "--output-dir",
+                str(missing_dir),
+            ]
+        )
+    assert rc_missing_resume == 1
+    assert rc_missing_retry == 1
+    assert not missing_dir.exists()
+    mock_llm_cls.assert_not_called()
