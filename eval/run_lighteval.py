@@ -135,7 +135,7 @@ Examples:
       --tasks cybermetrics:80,mmlu:cs_security,secbench:mcq-en
 
   # Run a curated RedSage MCQs task
-  python eval/run_lighteval.py --model RISys-Lab/RedSage-Qwen3-8B-Ins --tasks tasks/redsage_mcqs.txt
+  python eval/run_lighteval.py --model RISys-Lab/RedSage-Qwen3-8B-Ins --tasks tasks/redsage_mcqs_ins.txt
   
   # Run with specific output directory
   python eval/run_lighteval.py --model RISys-Lab/RedSage-Qwen3-8B-Ins \\
