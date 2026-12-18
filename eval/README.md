@@ -210,13 +210,13 @@ python eval/run_lighteval.py vllm \
 # Run CTI-Bench MCQ and RCM tasks
 python eval/run_lighteval.py vllm \
     --model RISys-Lab/RedSage-Qwen3-8B-DPO \
-    --tasks cti_bench:cti-mcq,cti_bench:cti-rcm \
+    --tasks cti_bench:cti-mcq,cti_bench:cti-rcm_em \
     --output-dir results/cti_bench_full
 
 # Run all RedSage-MCQ benchmarks
 python eval/run_lighteval.py vllm \
     --model RISys-Lab/RedSage-Qwen3-8B-DPO \
-    --tasks tasks/redsage_mcqs.txt \
+    --tasks tasks/redsage_mcqs_ins.txt \
     --output-dir results/redsage_full
 ```
 
@@ -275,7 +275,7 @@ lighteval vllm "model_name=RISys-Lab/RedSage-Qwen3-8B-Ins" \
 lighteval vllm "model_name=RISys-Lab/RedSage-Qwen3-8B-Ins" \
     --custom-tasks eval/cybersecurity_benchmarks.py \
     --output-dir results/ \
-    "eval/tasks/redsage_mcqs.txt"
+    "eval/tasks/redsage_mcqs_ins.txt"
 
 # With Accelerate backend
 lighteval accelerate "model_name=RISys-Lab/RedSage-Qwen3-8B-Ins" \
