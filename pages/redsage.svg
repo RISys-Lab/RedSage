@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="RedSage">
+  <title>RedSage</title>
+  <defs>
+    <linearGradient id="rs" x1="48" y1="20" x2="208" y2="236" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ef4444"/>
+      <stop offset="1" stop-color="#f97316"/>
+    </linearGradient>
+  </defs>
+  <path d="M128 18 220 50v76c0 58-38 94-92 114-54-20-92-56-92-114V50Z" fill="url(#rs)" stroke="url(#rs)" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M128 46c46 30 58 88 0 144-58-56-46-114 0-144Z" fill="#fff"/>
+  <g fill="none" stroke="#dc2626" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M128 84v130" stroke="#dc2626"/>
+    <path d="M128 124l18-16M128 124l-18-16M128 154l20-18M128 154l-20-18"/>
+  </g>
+  <path d="M128 190v26" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+  <g fill="#dc2626"><circle cx="128" cy="82" r="8"/><circle cx="148" cy="106" r="7"/><circle cx="108" cy="106" r="7"/><circle cx="150" cy="134" r="7"/><circle cx="106" cy="134" r="7"/></g>
+</svg>
