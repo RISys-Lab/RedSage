@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://github.com/RISys-Lab.png?size=200" alt="RISys-Lab" width="110">
+<img src="pages/redsage.svg" alt="RedSage" width="120">
 
 <h1>RedSage</h1>
 
