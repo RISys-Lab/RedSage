@@ -1,47 +1,46 @@
-# RedSage: A Cybersecurity Generalist LLM
+<div align="center">
 
-<p align="center">
-    <a href="https://arxiv.org/abs/2601.22159"><img src="https://img.shields.io/badge/Paper-ArXiv-B31B1B.svg"></a>
-    <a href="https://openreview.net/forum?id=W4FAenIrQ2"><img src="https://img.shields.io/badge/Paper-OpenReview-B31B1B.svg"></a>
-    <a href="https://huggingface.co/RISys-Lab"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-RISys--Lab-orange"></a>
-    <img src="https://img.shields.io/badge/Python-3.10%2B-blue">
-    <img src="https://img.shields.io/badge/Framework-PyTorch-ee4c2c">
+<img src="https://github.com/RISys-Lab.png?size=200" alt="RISys-Lab" width="110">
+
+<h1>RedSage</h1>
+
+<h3>A Cybersecurity Generalist LLM</h3>
+
+<p>
+  <a href="https://openreview.net/forum?id=W4FAenIrQ2"><img src="https://img.shields.io/badge/Venue-ICLR%202026-4B5FC1?style=flat-square" alt="Venue: ICLR 2026"></a>
+  <a href="https://arxiv.org/abs/2601.22159"><img src="https://img.shields.io/badge/Paper-arXiv-B31B1B?style=flat-square&logo=arxiv&logoColor=white" alt="Paper: arXiv"></a>
+  <a href="https://risys-lab.github.io/RedSage/"><img src="https://img.shields.io/badge/Project-Page-2E8B57?style=flat-square&logo=googlechrome&logoColor=white" alt="Project: Page"></a>
+  <a href="https://huggingface.co/collections/RISys-Lab/redsage-models"><img src="https://img.shields.io/badge/Models-Hugging%20Face-E08A00?style=flat-square&logo=huggingface&logoColor=white" alt="Models: Hugging Face"></a>
+  <a href="https://huggingface.co/collections/RISys-Lab/redsage-datasets"><img src="https://img.shields.io/badge/Datasets-Hugging%20Face-E08A00?style=flat-square&logo=huggingface&logoColor=white" alt="Datasets: Hugging Face"></a>
+  <a href="https://huggingface.co/collections/RISys-Lab/redsage-benchmarks"><img src="https://img.shields.io/badge/Benchmark-Hugging%20Face-E08A00?style=flat-square&logo=huggingface&logoColor=white" alt="Benchmark: Hugging Face"></a>
 </p>
 
-<p align="center">
-  🌐 <a href="https://risys-lab.github.io/RedSage/">Project Page</a>&nbsp;&nbsp;|&nbsp;&nbsp;
-  🤖 <a href="https://huggingface.co/collections/RISys-Lab/redsage-models">Model Collection</a>&nbsp;&nbsp;|&nbsp;&nbsp;
-  📊 <a href="https://huggingface.co/collections/RISys-Lab/redsage-benchmarks">Benchmark Collection</a>&nbsp;&nbsp;|&nbsp;&nbsp;
-  📘 <a href="https://huggingface.co/collections/RISys-Lab/redsage-datasets">Data Collection </a>
+<p>Naufal Suryanto<sup>1</sup>, Muzammal Naseer<sup>1,†</sup>, Pengfei Li<sup>1</sup>, Syed Talal Wasim<sup>2</sup>, Jinhui Yi<sup>2</sup>, Juergen Gall<sup>2</sup>, Paolo Ceravolo<sup>3</sup>, Ernesto Damiani<sup>3</sup></p>
+
+<p><sub><sup>1</sup> Khalifa University &nbsp; <sup>2</sup> Universität Bonn &nbsp; <sup>3</sup> University of Milan &nbsp; <sup>†</sup> Project lead</sub></p>
+
+<p>
+  <a href="#-news">News</a> &nbsp;•&nbsp;
+  <a href="#-overview">Overview</a> &nbsp;•&nbsp;
+  <a href="#-models">Models</a> &nbsp;•&nbsp;
+  <a href="#-data">Data</a> &nbsp;•&nbsp;
+  <a href="#-getting-started">Getting&nbsp;Started</a> &nbsp;•&nbsp;
+  <a href="#-training">Training</a> &nbsp;•&nbsp;
+  <a href="#-evaluation">Evaluation</a> &nbsp;•&nbsp;
+  <a href="#-responsible-use">Responsible&nbsp;Use</a> &nbsp;•&nbsp;
+  <a href="#-citation">Citation</a>
 </p>
 
-**Official repository for "RedSage: A Cybersecurity Generalist LLM" (ICLR 2026).**
-
-**Authors:** Naufal Suryanto<sup>1</sup>, Muzammal Naseer<sup>1†</sup>, Pengfei Li<sup>1</sup>, Syed Talal Wasim<sup>2</sup>, Jinhui Yi<sup>2</sup>, Juergen Gall<sup>2</sup>, Paolo Ceravolo<sup>3</sup>, Ernesto Damiani<sup>3</sup>
-
-<sup>1</sup>Khalifa University, <sup>2</sup>Universität Bonn, <sup>3</sup>University of Milan  
-<sup>†</sup>Project Lead
-
----
-
-## 📑 Table of Contents
-- [News](#-news)
-- [Introduction](#-introduction)
-- [Model Lineup](#-model-lineup)
-- [Getting Started](#-getting-started)
-- [Build with RedSage](#-build-with-redsage)
-- [Data](#-data)
-- [Evaluation](#-evaluation)
-- [Responsible Use](#-responsible-use)
-- [Citation](#-citation)
+</div>
 
 ## 📰 News
-- 2026-01-26: Our paper has been accepted to ICLR 2026! We will release all the code, models, and datasets gradually. Please stay tuned!
-- 2026-01-14: Added inference, deployment, and evaluation code (except OpenQA).
-- 2025-10-14: Update the README.md
+
+- **2026-01-26:** Our paper has been accepted to ICLR 2026! We will release all the code, models, and datasets gradually. Please stay tuned!
+- **2026-01-14:** Added inference, deployment, and evaluation code (except OpenQA).
+- **2025-10-14:** Update the README.md
 <!-- - 2025-08-12: Public release of **RedSage-Qwen3-8B-Base**, **-Ins**, **-DPO**.  
-- 2025-08-05: RedSage-Bench task definitions added to `eval/lighteval_tasks/`.  
-- 2025-07-28: Agentic augmentation pipeline open-sourced in `data/augment/`. -->
+- **2025-08-05:** RedSage-Bench task definitions added to `eval/lighteval_tasks/`.  
+- **2025-07-28:** Agentic augmentation pipeline open-sourced in `data/augment/`. -->
 
 ### Release Plan & Checklist
 
@@ -85,14 +84,11 @@ We are releasing RedSage sequentially in four phases. Track progress here (we’
 
 </details>
 
----
-
-
-## 🤖 Introduction
+## 🔍 Overview
 
 **RedSage** is an open-source, 8B-scale cybersecurity assistant engineered to tackle complex security workflows without the privacy risks of proprietary APIs. By combining massive domain-specific pretraining with a novel agentic dialogue pipeline, RedSage provides a locally deployable expert for everything from threat analysis to vulnerability management.
 
-### ✨ Key Highlights
+### Key Highlights
 
 * **Cyber-Domain Intelligence:** Built on **CyberFineWeb**, a curated **11.8B-token** corpus of high-quality cybersecurity resources spanning frameworks, offensive techniques, and security tool documentation.
 * **Agentic Augmentation:** Trained on **266,000 multi-turn dialogues** generated by a specialized agentic pipeline that simulates "User-Expert" workflows to solve multi-step security challenges.
@@ -100,7 +96,7 @@ We are releasing RedSage sequentially in four phases. Track progress here (we’
 * **Comprehensive Benchmarking:** Introduced **RedSage-Bench**, a new evaluation suite with 30,000+ MCQs and 240 open-ended tasks to measure cybersecurity knowledge, skill, and tools.
 * **Privacy-First Deployment:** Optimized for the 8B scale, RedSage supports **private, on-premise deployment** on consumer-grade GPUs—ensuring your sensitive security data never leaves your environment.
 
-## 🧠 Model Lineup
+## 🧠 Models
 
 | Model | Type | Best For | Link |
 | :--- | :--- | :--- | :--- |
@@ -114,14 +110,24 @@ We are releasing RedSage sequentially in four phases. Track progress here (we’
   <summary><b>Previous / Experimental Variants</b></summary>
 
 - **RedSage-Qwen3-8B-CFW** ([🤗 Model Card](https://huggingface.co/RISys-Lab/RedSage-Qwen3-8B-CFW)) — CPT on cybersecurity-filtered web only (ablation).  
-- **RedSage-Qwen3-8B-Seed** ([🤗 Model Card](https://huggingface.co/RISys-Lab/RedSage-Qwen3-8B-Seed)) — CPT on curated seed sources only (ablation).
+- **RedSage-Qwen3-8B-Seed** (release pending) — CPT on curated seed sources only (ablation).
 </details>
 
----
+## 📂 Data
+
+The released datasets are available in the [RedSage Datasets collection](https://huggingface.co/collections/RISys-Lab/redsage-datasets).
+
+| Dataset | Training Stage | Scale | Description | Link |
+| :--- | :--- | :--- | :--- | :--- |
+| **RedSage-CFW** | Continual pretraining | ~13M documents / ~11.7B tokens | Cybersecurity-filtered FineWeb corpus with general-domain replay and global deduplication. | [🤗 Dataset](https://huggingface.co/datasets/RISys-Lab/RedSage-CFW) |
+| **RedSage-Seed** | Continual pretraining and data augmentation | 28,637 samples / ~150M tokens | Curated, authoritative cybersecurity resources spanning knowledge, skills, and tools. | [🤗 Dataset](https://huggingface.co/datasets/RISys-Lab/RedSage-Seed) |
+| **RedSage-Conv** | Supervised fine-tuning | 265,388 multi-turn conversations | Agentically generated, role-grounded cybersecurity dialogues with automatic validation. | [🤗 Dataset](https://huggingface.co/datasets/RISys-Lab/RedSage-Conv) |
+
+The source code for generating the released data is documented in [`data/README.md`](data/README.md).
 
 ## 🚀 Getting Started
 
-### 🔧 Environment (uv)
+### Installation (uv)
 
 Install uv first if you don't have it yet (see https://docs.astral.sh/uv/getting-started/installation/), then create an environment:
 
@@ -136,7 +142,7 @@ Install the tools you need with uv inside the env, for example:
 uv pip install transformers torch accelerate
 ```
 
-### 🤗 Local Inference (Transformers)
+### Local Inference (Transformers)
 ```python
 from transformers import AutoModelForCausalLM, AutoTokenizer
 import torch
@@ -157,15 +163,13 @@ text = tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=T
 inputs = tok(text, return_tensors="pt").to(model.device)
 out = model.generate(**inputs, max_new_tokens=300, temperature=0.2)
 print(tok.decode(out[0], skip_special_tokens=True))
-````
+```
 
 > **Note:** `-Ins` / `-DPO` are non-thinking chat models; no `<think>` blocks.
 
 For more examples, see [inference/README.md](inference/README.md) which includes the full chat inference demo code.
 
----
-
-### 🛰️ Serve with vLLM
+### Serve with vLLM
 
 RedSage is production-ready with **vLLM** for high-throughput, OpenAI-compatible serving.
 
@@ -201,9 +205,7 @@ curl http://localhost:8000/v1/chat/completions \
 
 For a comprehensive deployment guide, refer to [docs/deploy/vllm.md](docs/deploy/vllm.md).
 
----
-
-## 🛠️ Build with RedSage
+## 🔧 Training
 
 ### Continued Pre-training, Fine-tuning, and Preference Optimization (Axolotl)
 
@@ -213,22 +215,6 @@ See **[`training/README.md`](training/README.md)** for:
 * Config references under `training/configs/`
 * Hardware/memory notes and troubleshooting
 * Example run scripts in `scripts/`
-
----
-
-## 📂 Data
-
-The released datasets are available in the [RedSage Datasets collection](https://huggingface.co/collections/RISys-Lab/redsage-datasets).
-
-| Dataset | Training Stage | Scale | Description | Link |
-| :--- | :--- | :--- | :--- | :--- |
-| **RedSage-CFW** | Continual pretraining | ~13M documents / ~11.7B tokens | Cybersecurity-filtered FineWeb corpus with general-domain replay and global deduplication. | [🤗 Dataset](https://huggingface.co/datasets/RISys-Lab/RedSage-CFW) |
-| **RedSage-Seed** | Continual pretraining and data augmentation | 28,637 samples / ~150M tokens | Curated, authoritative cybersecurity resources spanning knowledge, skills, and tools. | [🤗 Dataset](https://huggingface.co/datasets/RISys-Lab/RedSage-Seed) |
-| **RedSage-Conv** | Supervised fine-tuning | 265,388 multi-turn conversations | Agentically generated, role-grounded cybersecurity dialogues with automatic validation. | [🤗 Dataset](https://huggingface.co/datasets/RISys-Lab/RedSage-Conv) |
-
-The source code for generating the released data is documented in [`data/README.md`](data/README.md).
-
----
 
 ## 🧪 Evaluation
 
@@ -261,15 +247,11 @@ python eval/run_lighteval.py vllm \
   --output-dir results/redsage_mcq
 ```
 
----
-
-## ⚖️ Responsible Use
+## 🔐 Responsible Use
 
 RedSage is released for **research and educational purposes only**. It contains offensive security knowledge that must be used ethically. Users are responsible for ensuring compliance with local laws.
 
----
-
-## 🧾 Citation
+## 📝 Citation
 
 ```bibtex
 @inproceedings{suryanto2026redsage,
@@ -281,3 +263,9 @@ RedSage is released for **research and educational purposes only**. It contains 
 }
 ```
 
+---
+
+<p align="center">
+  <a href="https://github.com/RISys-Lab"><img src="https://github.com/RISys-Lab.png?size=200" alt="RISys-Lab" width="40"></a><br>
+  <sub>Developed at <a href="https://github.com/RISys-Lab"><b>Robust Intelligent Systems Lab (RISys-Lab)</b></a>, Khalifa University</sub>
+</p>
