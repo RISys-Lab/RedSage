@@ -16,6 +16,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-6E7781?style=flat-square" alt="License: Apache 2.0"></a>
 </p>
 
+<p><img src="pages/divider.svg" alt="" width="100%" height="3"></p>
+
 <p>Naufal Suryanto<sup>1</sup>, Muzammal Naseer<sup>1,†</sup>, Pengfei Li<sup>1</sup>, Syed Talal Wasim<sup>2</sup>, Jinhui Yi<sup>2</sup>, Juergen Gall<sup>2</sup>, Paolo Ceravolo<sup>3</sup>, Ernesto Damiani<sup>3</sup></p>
 
 <p><sub><sup>1</sup> Khalifa University &nbsp; <sup>2</sup> Universität Bonn &nbsp; <sup>3</sup> University of Milan &nbsp; <sup>†</sup> Project lead</sub></p>
@@ -32,6 +34,8 @@
   <a href="#-citation">Citation</a> &nbsp;•&nbsp;
   <a href="#-license">License</a>
 </p>
+
+<p><img src="pages/divider.svg" alt="" width="100%" height="3"></p>
 
 </div>
 
