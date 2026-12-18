@@ -13,6 +13,7 @@
   <a href="https://huggingface.co/collections/RISys-Lab/redsage-models"><img src="https://img.shields.io/badge/Models-Hugging%20Face-E08A00?style=flat-square&logo=huggingface&logoColor=white" alt="Models: Hugging Face"></a>
   <a href="https://huggingface.co/collections/RISys-Lab/redsage-datasets"><img src="https://img.shields.io/badge/Datasets-Hugging%20Face-E08A00?style=flat-square&logo=huggingface&logoColor=white" alt="Datasets: Hugging Face"></a>
   <a href="https://huggingface.co/collections/RISys-Lab/redsage-benchmarks"><img src="https://img.shields.io/badge/Benchmark-Hugging%20Face-E08A00?style=flat-square&logo=huggingface&logoColor=white" alt="Benchmark: Hugging Face"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-6E7781?style=flat-square" alt="License: Apache 2.0"></a>
 </p>
 
 <p>Naufal Suryanto<sup>1</sup>, Muzammal Naseer<sup>1,†</sup>, Pengfei Li<sup>1</sup>, Syed Talal Wasim<sup>2</sup>, Jinhui Yi<sup>2</sup>, Juergen Gall<sup>2</sup>, Paolo Ceravolo<sup>3</sup>, Ernesto Damiani<sup>3</sup></p>
@@ -28,7 +29,8 @@
   <a href="#-training">Training</a> &nbsp;•&nbsp;
   <a href="#-evaluation">Evaluation</a> &nbsp;•&nbsp;
   <a href="#-responsible-use">Responsible&nbsp;Use</a> &nbsp;•&nbsp;
-  <a href="#-citation">Citation</a>
+  <a href="#-citation">Citation</a> &nbsp;•&nbsp;
+  <a href="#-license">License</a>
 </p>
 
 </div>
@@ -262,6 +264,10 @@ RedSage is released for **research and educational purposes only**. It contains 
   url={https://openreview.net/forum?id=W4FAenIrQ2},
 }
 ```
+
+## 📜 License
+
+The code in this repository is licensed under the [Apache License 2.0](LICENSE). Datasets and model weights hosted on Hugging Face are covered by the terms on their own pages. The `eval/lighteval` submodule keeps its own license.
 
 ---
 
